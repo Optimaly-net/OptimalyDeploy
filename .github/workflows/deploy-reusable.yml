@@ -53,6 +53,12 @@ on:
       # App-specific keys must be declared here — undeclared caller secrets cause startup_failure.
       LINKUP_API_KEY:
         required: false
+      OAUTH2_PROXY_CLIENT_ID:
+        required: false
+      OAUTH2_PROXY_CLIENT_SECRET:
+        required: false
+      OAUTH2_PROXY_COOKIE_SECRET:
+        required: false
 
 jobs:
   prepare:
@@ -136,6 +142,9 @@ jobs:
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           LINKUP_API_KEY: ${{ secrets.LINKUP_API_KEY }}
+          OAUTH2_PROXY_CLIENT_ID: ${{ secrets.OAUTH2_PROXY_CLIENT_ID }}
+          OAUTH2_PROXY_CLIENT_SECRET: ${{ secrets.OAUTH2_PROXY_CLIENT_SECRET }}
+          OAUTH2_PROXY_COOKIE_SECRET: ${{ secrets.OAUTH2_PROXY_COOKIE_SECRET }}
         run: |
           .optimaly-deploy/deploy/scripts/deploy.sh \
             "${{ github.workspace }}/${{ needs.prepare.outputs.app_config }}"
