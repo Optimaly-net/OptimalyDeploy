@@ -153,15 +153,17 @@ jobs:
           # exports only the names listed in the app config secretsFromEnv and unsets this variable before deploy.sh runs.
           # GitHub masks each secret in the log (also its JSON-escaped form); the script prints names only.
           OPT_SECRETS_JSON: ${{ toJSON(secrets) }}
-          # Explicit mapping kept from v1 (same behaviour for callers that pass these secrets by name).
+          # Explicit mapping kept from v1 (same behaviour for callers that pass these secrets by name). Exception to the
+          # rule above: these six reach deploy.sh even when secretsFromEnv does not name them (as in v1), but
+          # update-secrets.sh writes only secretsFromEnv names to secrets/.env.
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           LINKUP_API_KEY: ${{ secrets.LINKUP_API_KEY }}
           OAUTH2_PROXY_CLIENT_ID: ${{ secrets.OAUTH2_PROXY_CLIENT_ID }}
           OAUTH2_PROXY_CLIENT_SECRET: ${{ secrets.OAUTH2_PROXY_CLIENT_SECRET }}
           OAUTH2_PROXY_COOKIE_SECRET: ${{ secrets.OAUTH2_PROXY_COOKIE_SECRET }}
+          OPT_APP_CONFIG: ${{ github.workspace }}/${{ needs.prepare.outputs.app_config }}
+        # exec: the step shell is replaced, so no process keeps OPT_SECRETS_JSON in its environment during the deploy.
         run: |
-          .optimaly-deploy/deploy/scripts/with-config-secrets.sh \
-            "${{ github.workspace }}/${{ needs.prepare.outputs.app_config }}" \
-            .optimaly-deploy/deploy/scripts/deploy.sh \
-            "${{ github.workspace }}/${{ needs.prepare.outputs.app_config }}"
+          exec .optimaly-deploy/deploy/scripts/with-config-secrets.sh "$OPT_APP_CONFIG" \
+            .optimaly-deploy/deploy/scripts/deploy.sh "$OPT_APP_CONFIG"

@@ -2,7 +2,7 @@
 
 ## v1.1 — 2026-12-08
 
-- Reusable deploy passes **every secret named in the app config `secretsFromEnv`** into `deploy.sh` (new `deploy/scripts/with-config-secrets.sh` reads `toJSON(secrets)` of the job, exports only those names, drops the rest). Callers with `secrets: inherit` no longer need the framework to declare app-specific keys (e.g. BTM `AGENT_UI_HESLO`, an environment secret of `staging`). Secrets not named in the config never reach the env of `deploy.sh` or `secrets/.env`; logs carry names only. The explicit v1 mapping (MISTRAL_API_KEY, SMTP_PASSWORD, LINKUP_API_KEY, OAUTH2_PROXY_*) stays and wins when set.
+- Reusable deploy passes **every secret named in the app config `secretsFromEnv`** into `deploy.sh` (new `deploy/scripts/with-config-secrets.sh` reads `toJSON(secrets)` of the job, exports only those names, drops the rest). Callers with `secrets: inherit` no longer need the framework to declare app-specific keys (e.g. BTM `AGENT_UI_HESLO`, an environment secret of `staging`). Secrets not named in the config never reach `secrets/.env` and are not exported to `deploy.sh`, with one v1 exception: the explicit mapping (MISTRAL_API_KEY, SMTP_PASSWORD, LINKUP_API_KEY, OAUTH2_PROXY_*) stays in the env of `deploy.sh` as before and wins when set. Logs carry names only. The step `exec`s the wrapper, so no process keeps the full secrets JSON in its environment during the deploy; the app config path goes through `env:`, not into the script text.
 - `framework_ref` default is `v1.1` (the workflow needs the new script); the workflow fails early with a clear message for an older ref.
 - CI runs `tests/with-config-secrets.test.sh`.
 - Tag `v1` is unchanged; move callers to `@v1.1` one by one.

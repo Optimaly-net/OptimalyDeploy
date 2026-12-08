@@ -65,6 +65,12 @@ got="$(cat "$TMP/v.txt")"
 OPT_SECRETS_JSON="$SECRETS_JSON" "$WRAP" "$TMP/app.json" true > "$TMP/out.txt" 2>&1
 grep -q 'dummy' "$TMP/out.txt" && ko "wrapper log has no values" || ok "wrapper log has no values"
 
+# 4b. Config names that look like shell internals (key, value) still work.
+jq '.secretsFromEnv = ["key", "value"]' "$TMP/app.json" > "$TMP/app-names.json"
+env -u key -u value OPT_SECRETS_JSON='{"key":"dummy-k","value":"dummy-v"}' \
+  "$WRAP" "$TMP/app-names.json" bash -c 'printf "%s/%s" "$key" "$value" > "$0"' "$TMP/v.txt" >/dev/null 2>&1
+[[ "$(cat "$TMP/v.txt")" == "dummy-k/dummy-v" ]] && ok "names key/value exported" || ko "names key/value exported"
+
 # 5. No JSON (caller without secrets) = command runs unchanged.
 env -u OPT_SECRETS_JSON "$WRAP" "$TMP/app.json" true && ok "runs without OPT_SECRETS_JSON" || ko "runs without OPT_SECRETS_JSON"
 
