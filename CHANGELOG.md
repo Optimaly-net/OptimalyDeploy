@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## v1.1 — 2026-12-08
+
+- Reusable deploy passes **every secret named in the app config `secretsFromEnv`** into `deploy.sh` (new `deploy/scripts/with-config-secrets.sh` reads `toJSON(secrets)` of the job, exports only those names, drops the rest). Callers with `secrets: inherit` no longer need the framework to declare app-specific keys (e.g. BTM `AGENT_UI_HESLO`, an environment secret of `staging`). Secrets not named in the config never reach the env of `deploy.sh` or `secrets/.env`; logs carry names only. The explicit v1 mapping (MISTRAL_API_KEY, SMTP_PASSWORD, LINKUP_API_KEY, OAUTH2_PROXY_*) stays and wins when set.
+- `framework_ref` default is `v1.1` (the workflow needs the new script); the workflow fails early with a clear message for an older ref.
+- CI runs `tests/with-config-secrets.test.sh`.
+- Tag `v1` is unchanged; move callers to `@v1.1` one by one.
+
+## v1 follow-ups (in tag v1)
 
 - Declare `LINKUP_API_KEY` in reusable deploy `workflow_call` secrets and pass it into `deploy.sh` env (Patriot Linkup web search). Callers that pass undeclared secrets were failing with Actions `startup_failure`.
 - `build-images.sh` now injects `GIT_VERSION` / app `versionVar` / `GIT_COMMIT_HASH` from `version.json` + git SHA so Docker builds bake a real version (not Dockerfile default `dev`).

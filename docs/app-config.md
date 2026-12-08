@@ -100,6 +100,8 @@ Paths in `src` are relative to your **app repo root**.
 
 During deploy, each name in `secretsFromEnv` is read from the GitHub Actions environment (set via repository secrets) and upserted into `secretsFile` on the server.
 
+Since `v1.1` the reusable workflow passes any secret named here (repository secret or a secret of the job's `github_environment`) when the caller uses `secrets: inherit`; the framework no longer has to declare it. Secrets not listed here are not exported to `deploy.sh` and never written to `secretsFile`. The log shows names only.
+
 ### Health check
 
 ```json
