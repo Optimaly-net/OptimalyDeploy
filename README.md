@@ -63,6 +63,8 @@ The deploy **engine is not installed on the VPS**. Each pipeline run:
 
 Pin `framework_ref: v1` in the workflow (or omit — default is `v1`). Bump the tag when you want all apps to pick up script fixes.
 
+**v1.1:** `uses: …/deploy-reusable.yml@v1.1` (default `framework_ref` is then `v1.1`) passes every secret named in the app config `secretsFromEnv` with `secrets: inherit`, including secrets of the job's `github_environment`. Tag `v1` stays as it was; move apps to `@v1.1` one by one.
+
 ---
 
 ## Quick start

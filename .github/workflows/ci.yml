@@ -17,7 +17,16 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y shellcheck
 
       - name: Run ShellCheck
-        run: shellcheck deploy/scripts/*.sh deploy/install/*.sh
+        run: shellcheck deploy/scripts/*.sh deploy/install/*.sh tests/*.sh
+
+  script-tests:
+    name: Script tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: with-config-secrets.sh
+        run: bash tests/with-config-secrets.test.sh
 
   validate-configs:
     name: Validate JSON configs

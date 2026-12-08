@@ -21,10 +21,10 @@ on:
         type: string
         default: .github/deploy/config/servers.json
       framework_ref:
-        description: OptimalyDeploy git ref (tag recommended)
+        description: OptimalyDeploy git ref for the deploy scripts (tag recommended; v1.1+ — needs with-config-secrets.sh)
         required: false
         type: string
-        default: v1
+        default: v1.1
       run_tests:
         description: Run dotnet tests on self-hosted runner (usually false — use ubuntu-latest job instead)
         required: false
@@ -50,7 +50,9 @@ on:
         required: false
       SMTP_PASSWORD:
         required: false
-      # App-specific keys must be declared here — undeclared caller secrets cause startup_failure.
+      # Callers passing secrets BY NAME must use only names declared here (undeclared ones cause startup_failure).
+      # Callers with `secrets: inherit` need no declaration: any secret named in the app config secretsFromEnv is
+      # passed through by with-config-secrets.sh (v1.1).
       LINKUP_API_KEY:
         required: false
       OAUTH2_PROXY_CLIENT_ID:
@@ -135,16 +137,33 @@ jobs:
       - name: Make scripts executable
         run: chmod +x .optimaly-deploy/deploy/scripts/*.sh
 
+      - name: Check framework scripts
+        env:
+          FRAMEWORK_REF: ${{ inputs.framework_ref }}
+        run: |
+          if [[ ! -x .optimaly-deploy/deploy/scripts/with-config-secrets.sh ]]; then
+            echo "ERROR: framework_ref '$FRAMEWORK_REF' has no deploy/scripts/with-config-secrets.sh — use framework_ref v1.1 or newer with this workflow" >&2
+            exit 1
+          fi
+
       - name: Run deploy
         env:
           OPT_SERVERS_FILE: ${{ github.workspace }}/${{ inputs.servers_config }}
-          # Map repo secrets referenced in app config secretsFromEnv (declare each in workflow_call.secrets)
+          # Every secret this job sees (caller's `secrets: inherit` + secrets of github_environment). with-config-secrets.sh
+          # exports only the names listed in the app config secretsFromEnv and unsets this variable before deploy.sh runs.
+          # GitHub masks each secret in the log (also its JSON-escaped form); the script prints names only.
+          OPT_SECRETS_JSON: ${{ toJSON(secrets) }}
+          # Explicit mapping kept from v1 (same behaviour for callers that pass these secrets by name). Exception to the
+          # rule above: these six reach deploy.sh even when secretsFromEnv does not name them (as in v1), but
+          # update-secrets.sh writes only secretsFromEnv names to secrets/.env.
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           LINKUP_API_KEY: ${{ secrets.LINKUP_API_KEY }}
           OAUTH2_PROXY_CLIENT_ID: ${{ secrets.OAUTH2_PROXY_CLIENT_ID }}
           OAUTH2_PROXY_CLIENT_SECRET: ${{ secrets.OAUTH2_PROXY_CLIENT_SECRET }}
           OAUTH2_PROXY_COOKIE_SECRET: ${{ secrets.OAUTH2_PROXY_COOKIE_SECRET }}
+          OPT_APP_CONFIG: ${{ github.workspace }}/${{ needs.prepare.outputs.app_config }}
+        # exec: the step shell is replaced, so no process keeps OPT_SECRETS_JSON in its environment during the deploy.
         run: |
-          .optimaly-deploy/deploy/scripts/deploy.sh \
-            "${{ github.workspace }}/${{ needs.prepare.outputs.app_config }}"
+          exec .optimaly-deploy/deploy/scripts/with-config-secrets.sh "$OPT_APP_CONFIG" \
+            .optimaly-deploy/deploy/scripts/deploy.sh "$OPT_APP_CONFIG"
